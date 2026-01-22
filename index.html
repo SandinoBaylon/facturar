@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>VentaBot</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      display: flex;
+      justify-content: center;
+      margin-top: 50px;
+    }
+    #chat {
+      background: #fff;
+      width: 320px;
+      padding: 15px;
+      border-radius: 8px;
+    }
+    .bot { color: #333; margin: 8px 0; }
+    .user { text-align: right; margin: 8px 0; color: #007bff; }
+    button {
+      margin: 4px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    input {
+      width: 100%;
+      padding: 6px;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="chat"></div>
+
+<script>
+const API_URL = "https://facturar.onrender.com/venta";
+
+const chat = document.getElementById("chat");
+let venta = {};
+
+function bot(msg) {
+  chat.innerHTML += `<div class="bot">🤖 ${msg}</div>`;
+}
+
+function user(msg) {
+  chat.innerHTML += `<div class="user">${msg}</div>`;
+}
+
+function pedirMonto() {
+  bot("¿Monto de la venta?");
+  const input = document.createElement("input");
+  input.type = "number";
+  input.onchange = () => {
+    venta.monto = input.value;
+    user("$" + input.value);
+    input.remove();
+    pedirRubro();
+  };
+  chat.appendChild(input);
+}
+
+function pedirRubro() {
+  bot("¿Rubro?");
+  ["Alimentos", "Bebidas", "Otros"].forEach(r => {
+    const b = document.createElement("button");
+    b.innerText = r;
+    b.onclick = () => {
+      venta.rubro = r;
+      user(r);
+      pedirPago();
+    };
+    chat.appendChild(b);
+  });
+}
+
+function pedirPago() {
+  bot("¿Medio de pago?");
+  ["Efectivo", "Transferencia", "Tarjeta"].forEach(p => {
+    const b = document.createElement("button");
+    b.innerText = p;
+    b.onclick = () => {
+      venta.pago = p;
+      user(p);
+      confirmar();
+    };
+    chat.appendChild(b);
+  });
+}
+
+function confirmar() {
+  bot(`Confirmar venta de $${venta.monto} (${venta.rubro}, ${venta.pago})`);
+  const ok = document.createElement("button");
+  ok.innerText = "Confirmar";
+  ok.onclick = enviarVenta;
+  chat.appendChild(ok);
+}
+
+function enviarVenta() {
+  fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(venta)
+  })
+  .then(() => {
+    bot("✅ Venta registrada correctamente");
+  })
+  .catch(() => {
+    bot("❌ Error al registrar la venta");
+  });
+}
+
+pedirMonto();
+</script>
+
+</body>
+</html>
